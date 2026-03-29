@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Job Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f0e; --surface: #161a18; --surface2: #1e2421;
+      --border: rgba(255,255,255,0.08); --green: #1D9E75; --green-dim: #0f6e56;
+      --green-glow: rgba(29,158,117,0.15); --text: #e8ede8; --muted: #7a8c7e;
+      --danger: #D85A30; --amber: #ef9f27;
+    }
+    body { width: 320px; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+
+    .header { padding: 16px 18px 13px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .logo { width: 30px; height: 30px; background: var(--green); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .header-text h1 { font-size: 14px; font-weight: 600; letter-spacing: -0.2px; }
+    .header-text p { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); margin-left: auto; flex-shrink: 0; transition: background 0.3s; }
+    .status-dot.active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+    .body { padding: 14px 18px; display: flex; flex-direction: column; gap: 11px; }
+
+    /* URL setup section */
+    .setup-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.7px; }
+    .url-row { display: flex; gap: 6px; }
+    .url-input {
+      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 7px; padding: 8px 10px; color: var(--text);
+      font-family: 'DM Mono', monospace; font-size: 10px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .url-input:focus { border-color: var(--green); }
+    .url-input::placeholder { color: var(--muted); }
+
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 7px; border: 1px solid var(--border);
+      padding: 8px 13px; font-family: 'DM Sans', sans-serif;
+      font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-green:hover { background: #1b8f69; }
+    .btn-secondary { background: var(--surface2); color: var(--text); width: 100%; }
+    .btn-secondary:hover { background: #252c28; }
+    .btn-danger { background: transparent; color: var(--danger); border-color: rgba(216,90,48,0.25); font-size: 11px; padding: 7px; width: 100%; }
+    .btn-danger:hover { background: rgba(216,90,48,0.08); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Last captured card */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
+    .card-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .card-title { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-title.empty { color: var(--muted); font-weight: 400; font-style: italic; }
+    .card-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+    .meta-item span:first-child { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; display: block; margin-bottom: 2px; }
+    .meta-item span:last-child { font-size: 11px; color: var(--text); }
+    .meta-url { grid-column: 1/-1; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .badge { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-family: 'DM Mono', monospace; padding: 2px 7px; border-radius: 99px; background: var(--green-glow); color: var(--green); border: 1px solid rgba(29,158,117,0.3); }
+
+    .actions { display: flex; flex-direction: column; gap: 6px; }
+    .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+    #notif { font-size: 11px; padding: 7px 11px; border-radius: 7px; text-align: center; display: none; }
+    #notif.success { background: var(--green-glow); color: var(--green); display: block; }
+    #notif.error { background: rgba(216,90,48,0.1); color: var(--danger); display: block; }
+    #notif.info { background: rgba(239,159,39,0.1); color: var(--amber); display: block; }
+
+    .footer { padding: 9px 18px 13px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .footer span { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+    .divider { height: 1px; background: var(--border); margin: 0; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">📋</div>
+  <div class="header-text">
+    <h1>Job Tracker</h1>
+    <p id="headerSub">Paste your script URL to start</p>
+  </div>
+  <div class="status-dot" id="statusDot"></div>
+</div>
+
+<div class="body">
+
+  <!-- Script URL input — always visible -->
+  <div>
+    <div class="setup-label">Apps Script URL</div>
+    <div class="url-row">
+      <input class="url-input" id="urlInput" type="url" placeholder="https://script.google.com/macros/s/..." />
+      <button class="btn btn-green" id="saveUrlBtn">Save</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Last captured -->
+  <div class="card">
+    <div class="card-label">Last captured</div>
+    <div class="card-title empty" id="lastTitle">No applications tracked yet</div>
+    <div class="card-meta" id="lastMeta" style="display:none;">
+      <div class="meta-item">
+        <span>Date</span>
+        <span id="lastDate">—</span>
+      </div>
+      <div class="meta-item">
+        <span>Status</span>
+        <span><span class="badge">✓ Applied</span></span>
+      </div>
+      <div class="meta-item meta-url" id="lastUrl">—</div>
+    </div>
+  </div>
+
+  <div id="notif"></div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <div class="actions-row">
+      <button class="btn btn-secondary" id="captureNowBtn">Capture now</button>
+      <button class="btn btn-secondary" id="refreshBtn">Refresh</button>
+    </div>
+    <button class="btn btn-danger" id="resetBtn">Reset everything</button>
+  </div>
+
+</div>
+
+<div class="footer">
+  <span>v2.0.0</span>
+  <span id="footerUrl" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
